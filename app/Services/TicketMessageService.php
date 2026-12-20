@@ -108,4 +108,44 @@ class TicketMessageService
             return $message->load(['sender', 'attachments']);
         });
     }
+
+    public function postAiAutoReply(
+        Company $company,
+        Ticket $ticket,
+        string $body,
+    ): TicketMessage {
+        return DB::transaction(function () use ($company, $ticket, $body) {
+            $message = TicketMessage::create([
+                'company_id' => $company->id,
+                'ticket_id' => $ticket->id,
+                'sender_id' => null,
+                'sender_type' => MessageSenderType::AiAgent,
+                'body' => $body,
+                'is_internal' => false,
+            ]);
+
+            if (in_array($ticket->status, [TicketStatus::Open, TicketStatus::InProgress], true)) {
+                $ticket->update(['status' => TicketStatus::WaitingCustomer]);
+            }
+
+            $this->auditLogger->log($company, null, 'ticket.ai_auto_replied', $ticket, [
+                'message_id' => $message->id,
+            ]);
+
+            $settings = $this->settingsService->forCompany($company);
+            if ($settings->email_notifications_enabled && $ticket->customer) {
+                $ticket->customer->notify(new TicketRepliedNotification($ticket, $message));
+            }
+
+            $this->webhookService->dispatchEvent($company, 'ticket.replied', [
+                'ticket_id' => $ticket->id,
+                'ticket_number' => $ticket->ticket_number,
+                'message_id' => $message->id,
+                'sender_name' => 'AI Assistant',
+                'auto_sent' => true,
+            ]);
+
+            return $message->load(['sender', 'attachments']);
+        });
+    }
 }

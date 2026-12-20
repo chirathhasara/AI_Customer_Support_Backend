@@ -296,7 +296,8 @@ class TicketService
 
     private function nextTicketNumber(Company $company): string
     {
-        $count = Ticket::forCompany($company)->lockForUpdate()->count();
+        Company::whereKey($company->id)->lockForUpdate()->first();
+        $count = Ticket::forCompany($company)->count();
 
         return 'TCK-'.str_pad((string) ($count + 1), 4, '0', STR_PAD_LEFT);
     }

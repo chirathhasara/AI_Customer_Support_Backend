@@ -17,6 +17,7 @@ use App\Enums\DocumentStatus;
 use App\Enums\TicketPriority;
 use App\Enums\WorkflowStatus;
 use App\Models\AgentExecution;
+use App\Models\CompanySetting;
 use App\Models\KnowledgeDocument;
 use App\Models\Ticket;
 use App\Models\TicketAiAnalysis;
@@ -47,6 +48,7 @@ class SupportWorkflowOrchestrator
         private readonly KnowledgeRetriever $knowledgeRetriever,
         private readonly EscalationPolicyEngine $escalationPolicy,
         private readonly EscalationService $escalationService,
+        private readonly TicketMessageService $messageService,
         private readonly CompanySettingsService $settingsService,
         private readonly AuditLogger $auditLogger,
     ) {}
@@ -62,7 +64,7 @@ class SupportWorkflowOrchestrator
         $this->settingsService->ensureWithinTokenBudget($company);
 
         $provider = (string) config('ai.default', 'gemini');
-        $model = $settings->default_ai_model ?: (string) config('ai.default_model', 'gemini-2.5-flash');
+        $model = $settings->default_ai_model ?: (string) config('ai.default_model', 'gemini-3.5-flash');
 
         $workflowRun = WorkflowRun::create([
             'company_id' => $company->id,
@@ -102,13 +104,15 @@ class SupportWorkflowOrchestrator
             $workflowRun->update(['current_step' => 'draft_resolution']);
             $draft = $this->runDraftStep($workflowRun, $ticket, $analysis, $investigationFindings, $retrievedChunks, $provider, $model);
 
-            // Step 5: Deterministic Escalation Guardrails
+            // Step 5: Deterministic Escalation Guardrails & Optional Smart Auto-Reply
             $workflowRun->update(['current_step' => 'escalation_check']);
             $escalationDecision = $this->escalationPolicy->evaluate(
                 $analysis,
                 $investigationFindings,
                 (float) $settings->escalation_confidence_threshold,
             );
+
+            $autoSent = false;
 
             if ($escalationDecision['should_escalate']) {
                 $this->escalationService->escalate(
@@ -126,6 +130,16 @@ class SupportWorkflowOrchestrator
                     'completed_at' => now(),
                 ]);
             } else {
+                if ($this->shouldAutoSend($settings, $analysis, $draft, $investigationFindings)) {
+                    $sentMessage = $this->messageService->postAiAutoReply($company, $ticket, $draft->draft_body);
+                    $draft->update([
+                        'status' => AiDraftStatus::AutoSent,
+                        'reviewed_at' => now(),
+                        'sent_message_id' => $sentMessage->id,
+                    ]);
+                    $autoSent = true;
+                }
+
                 $workflowRun->update([
                     'status' => WorkflowStatus::Completed,
                     'current_step' => 'completed',
@@ -139,6 +153,7 @@ class SupportWorkflowOrchestrator
                 'draft_id' => $draft->id,
                 'intent' => $analysis->intent,
                 'escalated' => $escalationDecision['should_escalate'],
+                'auto_sent' => $autoSent,
             ]);
 
             return [
@@ -427,6 +442,40 @@ class SupportWorkflowOrchestrator
 
             return [];
         }
+    }
+
+    /**
+     * Deterministic safety gate for autonomous AI replies.
+     *
+     * @param  array<string, mixed>|null  $investigationFindings
+     */
+    private function shouldAutoSend(
+        CompanySetting $settings,
+        TicketAiAnalysis $analysis,
+        TicketAiDraft $draft,
+        ?array $investigationFindings,
+    ): bool {
+        if (! $settings->auto_send_safe_replies) {
+            return false;
+        }
+
+        if ($analysis->needs_human_review) {
+            return false;
+        }
+
+        if (! empty($investigationFindings['discrepancy_detected'])) {
+            return false;
+        }
+
+        if ($analysis->confidence === null || $analysis->confidence < (float) $settings->auto_send_min_confidence) {
+            return false;
+        }
+
+        if ($settings->auto_send_require_citation && empty($draft->citations)) {
+            return false;
+        }
+
+        return trim($draft->draft_body) !== '';
     }
 
     private function shouldInvestigate(Ticket $ticket, TicketAiAnalysis $analysis): bool

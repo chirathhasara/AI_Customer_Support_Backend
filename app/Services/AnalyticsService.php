@@ -69,10 +69,11 @@ class AnalyticsService
         $draftsQuery = TicketAiDraft::forCompany($company)
             ->when($since, fn ($q) => $q->where('created_at', '>=', $since));
         $draftsApproved = (clone $draftsQuery)->where('status', AiDraftStatus::Approved->value)->count();
+        $draftsAutoSent = (clone $draftsQuery)->where('status', AiDraftStatus::AutoSent->value)->count();
         $draftsRejected = (clone $draftsQuery)->where('status', AiDraftStatus::Rejected->value)->count();
-        $reviewedDrafts = $draftsApproved + $draftsRejected;
+        $reviewedDrafts = $draftsApproved + $draftsAutoSent + $draftsRejected;
         $draftAcceptanceRate = $reviewedDrafts > 0
-            ? round(($draftsApproved / $reviewedDrafts) * 100, 1)
+            ? round((($draftsApproved + $draftsAutoSent) / $reviewedDrafts) * 100, 1)
             : null;
 
         $execs = AgentExecution::forCompany($company)
@@ -118,6 +119,7 @@ class AnalyticsService
                 'escalated_runs' => $escalatedRuns,
                 'escalation_rate_pct' => $escalationRate,
                 'drafts_approved' => $draftsApproved,
+                'drafts_auto_sent' => $draftsAutoSent,
                 'drafts_rejected' => $draftsRejected,
                 'draft_acceptance_rate_pct' => $draftAcceptanceRate,
                 'total_input_tokens' => $totalInputTokens,

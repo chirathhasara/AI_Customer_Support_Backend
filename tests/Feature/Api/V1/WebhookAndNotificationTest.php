@@ -104,7 +104,7 @@ class WebhookAndNotificationTest extends TestCase
             }
             $expected = 'sha256='.hash_hmac('sha256', $request->body(), 'super-secret-signing-key');
 
-            return $request->header('X-ResolveAI-Signature')[0] === $expected;
+            return $request->header('X-ClearTicket-Signature')[0] === $expected;
         });
 
         Http::assertNotSent(fn ($request) => $request->url() === 'https://crm.beta.test/webhook');

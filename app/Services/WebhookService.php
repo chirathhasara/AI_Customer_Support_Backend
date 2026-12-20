@@ -135,7 +135,7 @@ class WebhookService
             'company_id' => $company->id,
             'timestamp' => now()->toISOString(),
             'data' => [
-                'message' => 'Test webhook delivery from ResolveAI.',
+                'message' => 'Test webhook delivery from ClearTicket.',
                 'triggered_by' => $actor->email,
             ],
         ]);
@@ -162,9 +162,9 @@ class WebhookService
             $response = Http::timeout(10)
                 ->withHeaders([
                     'Content-Type' => 'application/json',
-                    'X-ResolveAI-Event' => $event,
-                    'X-ResolveAI-Delivery-Id' => $deliveryId,
-                    'X-ResolveAI-Signature' => 'sha256='.$signature,
+                    'X-ClearTicket-Event' => $event,
+                    'X-ClearTicket-Delivery-Id' => $deliveryId,
+                    'X-ClearTicket-Signature' => 'sha256='.$signature,
                 ])
                 ->withBody($body, 'application/json')
                 ->post($webhook->url);

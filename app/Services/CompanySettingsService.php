@@ -20,7 +20,10 @@ class CompanySettingsService
             ['company_id' => $company->id],
             [
                 'auto_analyze_tickets' => (bool) config('ai.auto_analyze_on_create', true),
-                'default_ai_model' => (string) config('ai.default_model', 'gemini-2.5-flash'),
+                'auto_send_safe_replies' => false,
+                'auto_send_min_confidence' => 0.85,
+                'auto_send_require_citation' => true,
+                'default_ai_model' => (string) config('ai.default_model', 'gemini-3.5-flash'),
                 'escalation_confidence_threshold' => 0.70,
                 'email_notifications_enabled' => true,
                 'monthly_ai_token_limit' => null,

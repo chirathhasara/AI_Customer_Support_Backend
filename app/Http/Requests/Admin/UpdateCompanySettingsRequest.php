@@ -19,7 +19,10 @@ class UpdateCompanySettingsRequest extends FormRequest
     {
         return [
             'auto_analyze_tickets' => ['sometimes', 'boolean'],
-            'default_ai_model' => ['sometimes', 'string', Rule::in(['gemini-2.5-flash', 'gemini-2.5-pro'])],
+            'auto_send_safe_replies' => ['sometimes', 'boolean'],
+            'auto_send_min_confidence' => ['sometimes', 'numeric', 'min:0.5', 'max:0.99'],
+            'auto_send_require_citation' => ['sometimes', 'boolean'],
+            'default_ai_model' => ['sometimes', 'string', Rule::in(['gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-3.1-pro-preview'])],
             'escalation_confidence_threshold' => ['sometimes', 'numeric', 'min:0.1', 'max:0.99'],
             'email_notifications_enabled' => ['sometimes', 'boolean'],
             'monthly_ai_token_limit' => ['nullable', 'integer', 'min:1000'],

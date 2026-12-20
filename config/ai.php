@@ -14,7 +14,7 @@ return [
     */
 
     'default' => env('AI_DEFAULT_PROVIDER', 'gemini'),
-    'default_model' => env('AI_DEFAULT_MODEL', 'gemini-2.5-flash'),
+    'default_model' => env('AI_DEFAULT_MODEL', 'gemini-3.5-flash'),
     'auto_analyze_on_create' => env('AI_AUTO_ANALYZE_ON_CREATE', true),
     'default_embeddings_model' => env('AI_EMBEDDING_MODEL', 'gemini-embedding-001'),
     'embedding_dimensions' => (int) env('AI_EMBEDDING_DIMENSIONS', 1536),
