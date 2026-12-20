@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\Customer\TicketAttachmentController;
 use App\Http\Controllers\Api\V1\Customer\TicketController;
 use App\Http\Controllers\Api\V1\Customer\TicketFeedbackController;
 use App\Http\Controllers\Api\V1\Customer\TicketMessageController;
+use App\Http\Controllers\Api\V1\Knowledge\KnowledgeDocumentController;
 use App\Http\Controllers\Api\V1\Support\SupportTicketController;
 use App\Http\Controllers\Api\V1\Support\TicketAiAnalysisController;
 use App\Http\Controllers\Api\V1\Support\TicketAiDraftController;
@@ -59,6 +60,22 @@ Route::prefix('v1')->group(function () {
                     Route::post('/tickets/{ticket}/ai/drafts/{draft}/reject', [TicketAiDraftController::class, 'reject']);
                     Route::get('/agents', [TicketAssignmentController::class, 'agents']);
                 });
+
+            // Knowledge base endpoints (RAG)
+            Route::prefix('knowledge')->group(function () {
+                Route::middleware('role:support_agent,support_manager,company_admin')->group(function () {
+                    Route::get('/documents', [KnowledgeDocumentController::class, 'index']);
+                    Route::get('/documents/{document}', [KnowledgeDocumentController::class, 'show']);
+                    Route::post('/search', [KnowledgeDocumentController::class, 'search']);
+                });
+
+                Route::middleware('role:support_manager,company_admin')->group(function () {
+                    Route::post('/documents', [KnowledgeDocumentController::class, 'store']);
+                    Route::patch('/documents/{document}', [KnowledgeDocumentController::class, 'update']);
+                    Route::post('/documents/{document}/reindex', [KnowledgeDocumentController::class, 'reindex']);
+                    Route::delete('/documents/{document}', [KnowledgeDocumentController::class, 'destroy']);
+                });
+            });
 
             // Admin & manager endpoints
             Route::prefix('admin')->group(function () {

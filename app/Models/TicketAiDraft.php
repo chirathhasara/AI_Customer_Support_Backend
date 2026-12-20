@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'execution_id',
     'draft_body',
     'uncertainty_notes',
+    'citations',
     'status',
     'reviewed_by',
     'reviewed_at',
@@ -27,6 +28,7 @@ class TicketAiDraft extends Model
     {
         return [
             'status' => AiDraftStatus::class,
+            'citations' => 'array',
             'reviewed_at' => 'datetime',
         ];
     }

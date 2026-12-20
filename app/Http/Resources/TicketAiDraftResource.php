@@ -18,6 +18,7 @@ class TicketAiDraftResource extends JsonResource
             'execution_id' => $this->execution_id,
             'draft_body' => $this->draft_body,
             'uncertainty_notes' => $this->uncertainty_notes,
+            'citations' => $this->citations ?? [],
             'status' => $this->status?->value ?? $this->status,
             'reviewed_by' => $this->reviewed_by,
             'reviewer' => new UserResource($this->whenLoaded('reviewer')),
