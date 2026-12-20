@@ -10,6 +10,8 @@ use App\Http\Controllers\Api\V1\Customer\TicketController;
 use App\Http\Controllers\Api\V1\Customer\TicketFeedbackController;
 use App\Http\Controllers\Api\V1\Customer\TicketMessageController;
 use App\Http\Controllers\Api\V1\Knowledge\KnowledgeDocumentController;
+use App\Http\Controllers\Api\V1\Monitoring\AgentExecutionController;
+use App\Http\Controllers\Api\V1\Support\EscalationController;
 use App\Http\Controllers\Api\V1\Support\SupportTicketController;
 use App\Http\Controllers\Api\V1\Support\TicketAiAnalysisController;
 use App\Http\Controllers\Api\V1\Support\TicketAiDraftController;
@@ -54,12 +56,23 @@ Route::prefix('v1')->group(function () {
                     Route::patch('/tickets/{ticket}/status', [SupportTicketController::class, 'updateStatus']);
                     Route::post('/tickets/{ticket}/reply', [SupportTicketController::class, 'reply']);
                     Route::post('/tickets/{ticket}/resolve', [SupportTicketController::class, 'resolve']);
+                    Route::post('/tickets/{ticket}/escalate', [EscalationController::class, 'store']);
+                    Route::get('/escalations', [EscalationController::class, 'index']);
+                    Route::patch('/escalations/{escalation}/resolve', [EscalationController::class, 'resolve']);
                     Route::post('/tickets/{ticket}/ai/analyze', [TicketAiAnalysisController::class, 'analyze']);
                     Route::post('/tickets/{ticket}/ai/apply-triage', [TicketAiAnalysisController::class, 'applyTriage']);
                     Route::post('/tickets/{ticket}/ai/drafts/{draft}/approve', [TicketAiDraftController::class, 'approve']);
                     Route::post('/tickets/{ticket}/ai/drafts/{draft}/reject', [TicketAiDraftController::class, 'reject']);
                     Route::get('/agents', [TicketAssignmentController::class, 'agents']);
                 });
+
+            // Agent monitoring endpoints
+            Route::middleware('role:support_agent,support_manager,company_admin')->group(function () {
+                Route::get('/agent-executions', [AgentExecutionController::class, 'index']);
+                Route::get('/agent-executions/{execution}', [AgentExecutionController::class, 'show']);
+                Route::get('/tickets/{ticket}/agent-activity', [AgentExecutionController::class, 'ticketActivity']);
+                Route::post('/workflow-runs/{workflowRun}/retry', [AgentExecutionController::class, 'retry']);
+            });
 
             // Knowledge base endpoints (RAG)
             Route::prefix('knowledge')->group(function () {

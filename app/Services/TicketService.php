@@ -122,7 +122,9 @@ class TicketService
             $relations[] = 'messages.attachments';
             $relations[] = 'latestAiAnalysis.suggestedCategory';
             $relations[] = 'latestPendingAiDraft';
-            $relations['agentExecutions'] = fn ($q) => $q->limit(10);
+            $relations[] = 'latestWorkflowRun.executions.toolCalls';
+            $relations[] = 'activeEscalation.assignee';
+            $relations['agentExecutions'] = fn ($q) => $q->with('toolCalls')->limit(10);
         } else {
             $relations['publicMessages'] = fn ($q) => $q->with(['sender', 'attachments']);
         }

@@ -38,6 +38,8 @@ class TicketResource extends JsonResource
             'feedback' => new TicketFeedbackResource($this->whenLoaded('feedback')),
             'latest_ai_analysis' => new TicketAiAnalysisResource($this->whenLoaded('latestAiAnalysis')),
             'latest_pending_ai_draft' => new TicketAiDraftResource($this->whenLoaded('latestPendingAiDraft')),
+            'latest_workflow_run' => new WorkflowRunResource($this->whenLoaded('latestWorkflowRun')),
+            'active_escalation' => new EscalationResource($this->whenLoaded('activeEscalation')),
             'agent_executions' => AgentExecutionResource::collection($this->whenLoaded('agentExecutions')),
             'messages_count' => $this->whenCounted('messages'),
             'attachments_count' => $this->whenCounted('attachments'),

@@ -104,4 +104,26 @@ class Ticket extends Model
             ->where('status', 'pending')
             ->latestOfMany();
     }
+
+    public function workflowRuns(): HasMany
+    {
+        return $this->hasMany(WorkflowRun::class)->latest('id');
+    }
+
+    public function latestWorkflowRun(): HasOne
+    {
+        return $this->hasOne(WorkflowRun::class)->latestOfMany();
+    }
+
+    public function escalations(): HasMany
+    {
+        return $this->hasMany(Escalation::class)->latest('id');
+    }
+
+    public function activeEscalation(): HasOne
+    {
+        return $this->hasOne(Escalation::class)
+            ->whereIn('status', ['open', 'in_progress'])
+            ->latestOfMany();
+    }
 }

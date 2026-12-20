@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api\V1;
 
 use App\Ai\Agents\DraftReplyAgent;
+use App\Ai\Agents\InvestigationAgent;
 use App\Ai\Agents\TicketTriageAgent;
 use App\Enums\DocumentStatus;
 use App\Enums\TicketPriority;
@@ -134,6 +135,17 @@ class KnowledgeBaseTest extends TestCase
                 'confidence' => 0.92,
                 'needs_human_review' => true,
                 'review_reason' => 'Verify webhook sync.',
+            ],
+        ]);
+
+        InvestigationAgent::fake([
+            [
+                'confirmed_facts' => ['Invoice INV-1025 checked.'],
+                'discrepancy_detected' => false,
+                'discrepancy_type' => 'none',
+                'possible_causes' => [],
+                'recommended_action' => 'Reply to customer.',
+                'confidence' => 0.9,
             ],
         ]);
 

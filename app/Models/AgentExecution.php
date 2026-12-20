@@ -7,10 +7,12 @@ use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'company_id',
     'ticket_id',
+    'workflow_run_id',
     'agent_name',
     'provider',
     'model',
@@ -42,5 +44,15 @@ class AgentExecution extends Model
     public function ticket(): BelongsTo
     {
         return $this->belongsTo(Ticket::class);
+    }
+
+    public function workflowRun(): BelongsTo
+    {
+        return $this->belongsTo(WorkflowRun::class, 'workflow_run_id');
+    }
+
+    public function toolCalls(): HasMany
+    {
+        return $this->hasMany(AgentToolCall::class, 'execution_id')->orderBy('id');
     }
 }

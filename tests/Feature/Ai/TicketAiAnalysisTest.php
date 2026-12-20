@@ -3,6 +3,7 @@
 namespace Tests\Feature\Ai;
 
 use App\Ai\Agents\DraftReplyAgent;
+use App\Ai\Agents\InvestigationAgent;
 use App\Ai\Agents\TicketTriageAgent;
 use App\Enums\AiDraftStatus;
 use App\Enums\TicketPriority;
@@ -30,8 +31,19 @@ class TicketAiAnalysisTest extends TestCase
                 'summary' => 'Customer paid for subscription but invoice INV-1025 still shows unpaid.',
                 'extracted_entities' => ['INV-1025', 'monthly subscription'],
                 'confidence' => 0.94,
-                'needs_human_review' => true,
-                'review_reason' => 'Billing reconciliation mismatch requires verification.',
+                'needs_human_review' => false,
+                'review_reason' => '',
+            ],
+        ]);
+
+        InvestigationAgent::fake([
+            [
+                'confirmed_facts' => ['Invoice INV-1025 checked.'],
+                'discrepancy_detected' => false,
+                'discrepancy_type' => 'none',
+                'possible_causes' => [],
+                'recommended_action' => 'Follow up with customer.',
+                'confidence' => 0.9,
             ],
         ]);
 
@@ -78,9 +90,9 @@ class TicketAiAnalysisTest extends TestCase
             ->assertJsonPath('analysis.intent', 'payment_status_mismatch')
             ->assertJsonPath('analysis.suggested_category_id', $billingCategory->id)
             ->assertJsonPath('analysis.suggested_priority', 'high')
-            ->assertJsonPath('analysis.needs_human_review', true)
+            ->assertJsonPath('analysis.needs_human_review', false)
             ->assertJsonPath('draft.status', AiDraftStatus::Pending->value)
-            ->assertJsonCount(2, 'ticket.agent_executions');
+            ->assertJsonCount(3, 'ticket.agent_executions');
 
         $draftId = $analyze->json('draft.id');
 
@@ -134,6 +146,17 @@ class TicketAiAnalysisTest extends TestCase
                 'confidence' => 0.88,
                 'needs_human_review' => true,
                 'review_reason' => 'Refunds require manager approval.',
+            ],
+        ]);
+
+        InvestigationAgent::fake([
+            [
+                'confirmed_facts' => ['Invoice INV-1025 checked.'],
+                'discrepancy_detected' => false,
+                'discrepancy_type' => 'none',
+                'possible_causes' => [],
+                'recommended_action' => 'Follow up with customer.',
+                'confidence' => 0.9,
             ],
         ]);
 

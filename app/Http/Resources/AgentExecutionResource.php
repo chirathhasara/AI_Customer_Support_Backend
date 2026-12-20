@@ -15,6 +15,7 @@ class AgentExecutionResource extends JsonResource
         return [
             'id' => $this->id,
             'ticket_id' => $this->ticket_id,
+            'workflow_run_id' => $this->workflow_run_id,
             'agent_name' => $this->agent_name,
             'provider' => $this->provider,
             'model' => $this->model,
@@ -24,6 +25,7 @@ class AgentExecutionResource extends JsonResource
             'duration_ms' => $this->duration_ms,
             'output_summary' => $this->output_summary,
             'error_message' => $this->error_message,
+            'tool_calls' => AgentToolCallResource::collection($this->whenLoaded('toolCalls')),
             'started_at' => $this->started_at?->toISOString(),
             'completed_at' => $this->completed_at?->toISOString(),
         ];
