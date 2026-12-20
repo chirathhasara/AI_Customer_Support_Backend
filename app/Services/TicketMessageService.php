@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\Ticket;
 use App\Models\TicketMessage;
 use App\Models\User;
+use App\Notifications\TicketRepliedNotification;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
@@ -15,6 +16,8 @@ class TicketMessageService
 {
     public function __construct(
         private readonly TicketAttachmentService $attachmentService,
+        private readonly CompanySettingsService $settingsService,
+        private readonly WebhookService $webhookService,
         private readonly AuditLogger $auditLogger,
     ) {}
 
@@ -87,6 +90,20 @@ class TicketMessageService
                 $ticket,
                 ['message_id' => $message->id],
             );
+
+            if (! $isInternal) {
+                $settings = $this->settingsService->forCompany($company);
+                if ($settings->email_notifications_enabled && $ticket->customer) {
+                    $ticket->customer->notify(new TicketRepliedNotification($ticket, $message));
+                }
+
+                $this->webhookService->dispatchEvent($company, 'ticket.replied', [
+                    'ticket_id' => $ticket->id,
+                    'ticket_number' => $ticket->ticket_number,
+                    'message_id' => $message->id,
+                    'sender_name' => $staff->name,
+                ]);
+            }
 
             return $message->load(['sender', 'attachments']);
         });

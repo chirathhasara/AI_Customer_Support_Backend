@@ -4,17 +4,22 @@ namespace App\Services;
 
 use App\Enums\EscalationStatus;
 use App\Enums\TicketStatus;
+use App\Enums\UserRole;
 use App\Models\Company;
 use App\Models\Escalation;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Models\WorkflowRun;
+use App\Notifications\TicketEscalatedNotification;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
 class EscalationService
 {
     public function __construct(
+        private readonly CompanySettingsService $settingsService,
+        private readonly WebhookService $webhookService,
         private readonly AuditLogger $auditLogger,
     ) {}
 
@@ -70,6 +75,26 @@ class EscalationService
                 'escalation_id' => $escalation->id,
                 'reason' => $reason,
                 'workflow_run_id' => $workflowRun?->id,
+            ]);
+
+            $settings = $this->settingsService->forCompany($company);
+            if ($settings->email_notifications_enabled) {
+                $recipients = $escalation->assignee
+                    ? collect([$escalation->assignee])
+                    : $company->users()
+                        ->wherePivotIn('role', [UserRole::SupportManager->value, UserRole::CompanyAdmin->value])
+                        ->get();
+
+                if ($recipients->isNotEmpty()) {
+                    Notification::send($recipients, new TicketEscalatedNotification($ticket, $escalation));
+                }
+            }
+
+            $this->webhookService->dispatchEvent($company, 'ticket.escalated', [
+                'ticket_id' => $ticket->id,
+                'ticket_number' => $ticket->ticket_number,
+                'escalation_id' => $escalation->id,
+                'reason' => $reason,
             ]);
 
             return $escalation->load(['ticket', 'assignee']);

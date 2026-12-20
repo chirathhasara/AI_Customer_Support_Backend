@@ -11,6 +11,8 @@ use App\Models\Ticket;
 use App\Models\TicketCategory;
 use App\Models\TicketMessage;
 use App\Models\User;
+use App\Notifications\TicketCreatedNotification;
+use App\Notifications\TicketResolvedNotification;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +22,8 @@ class TicketService
 {
     public function __construct(
         private readonly TicketAttachmentService $attachmentService,
+        private readonly CompanySettingsService $settingsService,
+        private readonly WebhookService $webhookService,
         private readonly AuditLogger $auditLogger,
     ) {}
 
@@ -182,10 +186,24 @@ class TicketService
                 'priority' => $ticket->priority->value,
             ]);
 
+            $settings = $this->settingsService->forCompany($company);
             $provider = (string) config('ai.default', 'gemini');
-            if (config('ai.auto_analyze_on_create', true) && ! empty(config("ai.providers.{$provider}.key"))) {
+            if ($settings->auto_analyze_tickets && ! empty(config("ai.providers.{$provider}.key"))) {
                 AnalyzeSupportTicketJob::dispatch($ticket->id)->afterCommit();
             }
+
+            if ($settings->email_notifications_enabled) {
+                $customer->notify(new TicketCreatedNotification($ticket));
+            }
+
+            $this->webhookService->dispatchEvent($company, 'ticket.created', [
+                'ticket_id' => $ticket->id,
+                'ticket_number' => $ticket->ticket_number,
+                'subject' => $ticket->subject,
+                'priority' => $ticket->priority->value,
+                'status' => $ticket->status->value,
+                'customer_email' => $customer->email,
+            ]);
 
             return $this->loadDetail($ticket, false);
         });
@@ -259,7 +277,21 @@ class TicketService
 
     public function resolve(Company $company, Ticket $ticket, User $actor): Ticket
     {
-        return $this->updateStatus($company, $ticket, $actor, TicketStatus::Resolved);
+        $resolved = $this->updateStatus($company, $ticket, $actor, TicketStatus::Resolved);
+
+        $settings = $this->settingsService->forCompany($company);
+        if ($settings->email_notifications_enabled && $resolved->customer) {
+            $resolved->customer->notify(new TicketResolvedNotification($resolved));
+        }
+
+        $this->webhookService->dispatchEvent($company, 'ticket.resolved', [
+            'ticket_id' => $resolved->id,
+            'ticket_number' => $resolved->ticket_number,
+            'subject' => $resolved->subject,
+            'resolved_at' => $resolved->resolved_at?->toISOString(),
+        ]);
+
+        return $resolved;
     }
 
     private function nextTicketNumber(Company $company): string

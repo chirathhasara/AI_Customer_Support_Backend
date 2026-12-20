@@ -24,8 +24,11 @@ class EscalationPolicyEngine
      * @param  array<string, mixed>|null  $investigationFindings
      * @return array{should_escalate: bool, reason: ?string, details: ?string}
      */
-    public function evaluate(TicketAiAnalysis $analysis, ?array $investigationFindings = null): array
-    {
+    public function evaluate(
+        TicketAiAnalysis $analysis,
+        ?array $investigationFindings = null,
+        float $confidenceThreshold = 0.70,
+    ): array {
         $reasons = [];
 
         if (! empty($investigationFindings['discrepancy_detected'])) {
@@ -41,7 +44,7 @@ class EscalationPolicyEngine
             }
         }
 
-        if ($analysis->confidence !== null && $analysis->confidence < 0.70) {
+        if ($analysis->confidence !== null && $analysis->confidence < $confidenceThreshold) {
             $pct = (int) round($analysis->confidence * 100);
             $reasons[] = "Low AI classification confidence ({$pct}%).";
         }

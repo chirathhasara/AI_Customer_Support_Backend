@@ -47,6 +47,7 @@ class SupportWorkflowOrchestrator
         private readonly KnowledgeRetriever $knowledgeRetriever,
         private readonly EscalationPolicyEngine $escalationPolicy,
         private readonly EscalationService $escalationService,
+        private readonly CompanySettingsService $settingsService,
         private readonly AuditLogger $auditLogger,
     ) {}
 
@@ -57,8 +58,11 @@ class SupportWorkflowOrchestrator
     {
         $ticket->loadMissing(['company', 'customer', 'category', 'publicMessages.sender']);
         $company = $ticket->company;
+        $settings = $this->settingsService->forCompany($company);
+        $this->settingsService->ensureWithinTokenBudget($company);
+
         $provider = (string) config('ai.default', 'gemini');
-        $model = (string) config('ai.default_model', 'gemini-2.5-flash');
+        $model = $settings->default_ai_model ?: (string) config('ai.default_model', 'gemini-2.5-flash');
 
         $workflowRun = WorkflowRun::create([
             'company_id' => $company->id,
@@ -100,7 +104,11 @@ class SupportWorkflowOrchestrator
 
             // Step 5: Deterministic Escalation Guardrails
             $workflowRun->update(['current_step' => 'escalation_check']);
-            $escalationDecision = $this->escalationPolicy->evaluate($analysis, $investigationFindings);
+            $escalationDecision = $this->escalationPolicy->evaluate(
+                $analysis,
+                $investigationFindings,
+                (float) $settings->escalation_confidence_threshold,
+            );
 
             if ($escalationDecision['should_escalate']) {
                 $this->escalationService->escalate(
