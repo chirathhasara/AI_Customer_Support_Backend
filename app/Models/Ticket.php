@@ -77,4 +77,31 @@ class Ticket extends Model
     {
         return $this->hasOne(TicketFeedback::class);
     }
+
+    public function agentExecutions(): HasMany
+    {
+        return $this->hasMany(AgentExecution::class)->latest('id');
+    }
+
+    public function aiAnalyses(): HasMany
+    {
+        return $this->hasMany(TicketAiAnalysis::class)->latest('id');
+    }
+
+    public function latestAiAnalysis(): HasOne
+    {
+        return $this->hasOne(TicketAiAnalysis::class)->latestOfMany();
+    }
+
+    public function aiDrafts(): HasMany
+    {
+        return $this->hasMany(TicketAiDraft::class)->latest('id');
+    }
+
+    public function latestPendingAiDraft(): HasOne
+    {
+        return $this->hasOne(TicketAiDraft::class)
+            ->where('status', 'pending')
+            ->latestOfMany();
+    }
 }

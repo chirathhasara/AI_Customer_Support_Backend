@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\MessageSenderType;
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
+use App\Jobs\AnalyzeSupportTicketJob;
 use App\Models\Company;
 use App\Models\Ticket;
 use App\Models\TicketCategory;
@@ -119,6 +120,9 @@ class TicketService
         if ($includeInternalMessages) {
             $relations[] = 'messages.sender';
             $relations[] = 'messages.attachments';
+            $relations[] = 'latestAiAnalysis.suggestedCategory';
+            $relations[] = 'latestPendingAiDraft';
+            $relations['agentExecutions'] = fn ($q) => $q->limit(10);
         } else {
             $relations['publicMessages'] = fn ($q) => $q->with(['sender', 'attachments']);
         }
@@ -175,6 +179,11 @@ class TicketService
                 'ticket_number' => $ticket->ticket_number,
                 'priority' => $ticket->priority->value,
             ]);
+
+            $provider = (string) config('ai.default', 'gemini');
+            if (config('ai.auto_analyze_on_create', true) && ! empty(config("ai.providers.{$provider}.key"))) {
+                AnalyzeSupportTicketJob::dispatch($ticket->id)->afterCommit();
+            }
 
             return $this->loadDetail($ticket, false);
         });

@@ -10,6 +10,8 @@ use App\Http\Controllers\Api\V1\Customer\TicketController;
 use App\Http\Controllers\Api\V1\Customer\TicketFeedbackController;
 use App\Http\Controllers\Api\V1\Customer\TicketMessageController;
 use App\Http\Controllers\Api\V1\Support\SupportTicketController;
+use App\Http\Controllers\Api\V1\Support\TicketAiAnalysisController;
+use App\Http\Controllers\Api\V1\Support\TicketAiDraftController;
 use App\Http\Controllers\Api\V1\Support\TicketAssignmentController;
 use Illuminate\Support\Facades\Route;
 
@@ -51,6 +53,10 @@ Route::prefix('v1')->group(function () {
                     Route::patch('/tickets/{ticket}/status', [SupportTicketController::class, 'updateStatus']);
                     Route::post('/tickets/{ticket}/reply', [SupportTicketController::class, 'reply']);
                     Route::post('/tickets/{ticket}/resolve', [SupportTicketController::class, 'resolve']);
+                    Route::post('/tickets/{ticket}/ai/analyze', [TicketAiAnalysisController::class, 'analyze']);
+                    Route::post('/tickets/{ticket}/ai/apply-triage', [TicketAiAnalysisController::class, 'applyTriage']);
+                    Route::post('/tickets/{ticket}/ai/drafts/{draft}/approve', [TicketAiDraftController::class, 'approve']);
+                    Route::post('/tickets/{ticket}/ai/drafts/{draft}/reject', [TicketAiDraftController::class, 'reject']);
                     Route::get('/agents', [TicketAssignmentController::class, 'agents']);
                 });
 
